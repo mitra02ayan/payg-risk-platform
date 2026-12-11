@@ -1,4 +1,4 @@
-.PHONY: install pipeline ui dbt-build train uplift
+.PHONY: install pipeline ui dbt-build train uplift dashboard
 
 install:      ## Install all dependencies
 	pip install -r requirements.txt
@@ -17,3 +17,6 @@ train:        ## Retrain the PAR30 roll model and rescore the live book
 
 uplift:       ## Re-run the collections uplift analysis (needs `make train` first)
 	python ml/uplift.py
+
+dashboard:    ## Open the portfolio & collections dashboard at localhost:8501
+	streamlit run dashboard/app.py

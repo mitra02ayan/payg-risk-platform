@@ -1,5 +1,6 @@
 agate==1.9.1
 alembic==1.20.1
+altair==6.4.0
 annotated-doc==0.0.7
 annotated-types==0.8.0
 antlr4-python3-runtime==4.13.2
@@ -47,6 +48,7 @@ humanfriendly==10.1
 idna==3.22
 importlib_metadata==10.2.0
 isodate==0.7.2
+itsdangerous==2.2.0
 Jinja2==3.1.6
 joblib==1.6.0
 jsonschema==4.26.0
@@ -83,10 +85,12 @@ protobuf==6.33.6
 pyarrow==26.0.1
 pydantic==2.14.4
 pydantic_core==2.50.5
+pydeck==0.9.4
 Pygments==2.21.0
 pyparsing==3.3.3
 python-dateutil==2.9.0.post0
 python-dotenv==1.2.4
+python-multipart==0.0.34
 python-slugify==9.2.1
 pytimeparse==1.1.10
 pytz==2026.6
@@ -109,6 +113,7 @@ sqlglot==30.40.0
 sqlglotc==30.40.0
 sqlparse==0.6.1
 starlette==1.10.0
+streamlit==1.68.0
 structlog==26.1.0
 tabulate==0.10.0
 text-unidecode==1.3
