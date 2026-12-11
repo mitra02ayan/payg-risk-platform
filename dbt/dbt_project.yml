@@ -12,6 +12,9 @@ models:
     staging:
       +schema: staging
       +materialized: view
+    marts:
+      +schema: marts
+      +materialized: table
 
 flags:
   send_anonymous_usage_stats: false

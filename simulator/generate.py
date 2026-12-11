@@ -112,43 +112,53 @@ def build_customers_accounts(rng, agents, n_customers, start_date, days):
 
 
 def simulate_payments(rng, accounts, product_df, start_date, days):
-    """Day-by-day payment simulation with lapses, recoveries, write-offs and payoffs."""
+    """Day-by-day simulation of how PAYG customers really pay.
+
+    A device works while it has credit. Customers top up when credit is about to run out
+    (with a probability set by their risk profile), occasionally top up early, can fall into
+    long non-payment spells (lapse) and may recover. The device unlocks permanently once the
+    full price is paid.
+    """
     prod = product_df.set_index("product_id")
     end_date = start_date + timedelta(days=days - 1)
     events = []
     pay_seq = 0
+    topup_days = np.array([1, 3, 7, 7, 7, 14, 14, 30])
 
     for acc in accounts.itertuples(index=False):
         p = PROFILES[acc.risk_profile]
         pr = prod.loc[acc.product_id]
+        rate = float(pr.daily_rate)
         balance = float(pr.price - pr.deposit)
         day = acc.registration_date
-        lapsed = False
 
-        # Deposit on registration day
+        # Deposit on registration day (includes a few days of starting credit)
         pay_seq += 1
         events.append((pay_seq, acc.account_id, float(pr.deposit), "mobile_money", day))
+        credit_until = day + timedelta(days=7)
+        lapsed = False
 
         day += timedelta(days=1)
         while day <= end_date and balance > 0:
             if lapsed:
-                if rng.random() < p["recover_prob"] / 10:
+                if rng.random() < p["recover_prob"] / 7:
                     lapsed = False
                 else:
                     day += timedelta(days=1)
                     continue
-            elif rng.random() < p["lapse_prob"]:
+            elif rng.random() < p["lapse_prob"] / 3:
                 lapsed = True
                 day += timedelta(days=1)
                 continue
 
-            if rng.random() < p["pay_prob"] / 3:
-                # Customers typically top up several days of credit at once.
-                n_days = int(rng.choice([1, 3, 7, 7, 14, 30]))
-                amount = min(balance, n_days * float(pr.daily_rate))
+            needs_topup = (credit_until - day).days <= 1
+            if (needs_topup and rng.random() < p["pay_prob"]) or (not needs_topup and rng.random() < 0.01):
+                n_days = int(rng.choice(topup_days))
+                amount = min(balance, n_days * rate)
                 pay_seq += 1
                 events.append((pay_seq, acc.account_id, round(amount, 2), str(rng.choice(CHANNELS)), day))
                 balance -= amount
+                credit_until = max(credit_until, day) + timedelta(days=int(round(amount / rate)))
             day += timedelta(days=1)
 
     df = pd.DataFrame(events, columns=["seq", "account_id", "amount", "channel", "event_date"])
