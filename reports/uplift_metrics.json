@@ -1,0 +1,90 @@
+{
+  "question": "Which late accounts (1-29 DPD) should get a collections call?",
+  "experiment": {
+    "design": "simulated randomised trial, 50% called, outcome = payment within 14 days",
+    "train_months": [
+      "2025-05-31",
+      "2025-06-30",
+      "2025-07-31",
+      "2025-08-31",
+      "2025-09-30",
+      "2025-10-31"
+    ],
+    "test_month": "2025-11-30",
+    "rows": {
+      "train": 32573,
+      "test": 6996,
+      "live": 6312
+    },
+    "observed_ate_test": 0.0925,
+    "true_ate_test": 0.0829
+  },
+  "budget_share": 0.2,
+  "policies": {
+    "random": {
+      "calls": 1399,
+      "true_extra_payments": 121.8,
+      "true_uplift_per_call": 0.0871,
+      "qini_auc": 168.81,
+      "profile_mix_called": {
+        "reliable": 0.572,
+        "irregular": 0.298,
+        "struggling": 0.1,
+        "defaulter": 0.03
+      }
+    },
+    "call_riskiest": {
+      "calls": 1399,
+      "true_extra_payments": 128.0,
+      "true_uplift_per_call": 0.0915,
+      "qini_auc": 196.06,
+      "profile_mix_called": {
+        "irregular": 0.356,
+        "struggling": 0.309,
+        "reliable": 0.219,
+        "defaulter": 0.116
+      }
+    },
+    "t_learner": {
+      "calls": 1399,
+      "true_extra_payments": 168.0,
+      "true_uplift_per_call": 0.1201,
+      "qini_auc": 194.85,
+      "profile_mix_called": {
+        "irregular": 0.412,
+        "reliable": 0.397,
+        "struggling": 0.159,
+        "defaulter": 0.031
+      }
+    },
+    "x_learner": {
+      "calls": 1399,
+      "true_extra_payments": 167.0,
+      "true_uplift_per_call": 0.1194,
+      "qini_auc": 200.43,
+      "profile_mix_called": {
+        "reliable": 0.428,
+        "irregular": 0.391,
+        "struggling": 0.151,
+        "defaulter": 0.03
+      }
+    },
+    "oracle": {
+      "calls": 1399,
+      "true_extra_payments": 317.9,
+      "true_uplift_per_call": 0.2272,
+      "qini_auc": 248.45,
+      "profile_mix_called": {
+        "irregular": 0.998,
+        "struggling": 0.002
+      }
+    }
+  },
+  "chosen_learner": "x_learner",
+  "uplift_vs_risk_targeting": "+30% incremental payments for the same number of calls",
+  "live_call_list": {
+    "score_date": "2025-12-31",
+    "accounts": 6312,
+    "calls": 1262
+  }
+}

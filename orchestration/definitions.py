@@ -6,6 +6,7 @@ Asset graph (lineage visible in the Dagster UI):
     raw_payg_files  ->  bronze/{payments, accounts, agents, customers, products, devices}
                     ->  dbt staging models  ->  dbt marts  ->  ml_account_features (dbt)
                     ->  par30_roll_model (train, explain, score the live book)
+                    ->  collections_uplift_model (who to call: causal uplift, not just risk)
 
 - The simulator and bronze ingestion are Python assets.
 - Every dbt model and test is loaded from the dbt manifest, so dbt lineage shows up natively.
@@ -119,6 +120,37 @@ def model_quality_gate() -> AssetCheckResult:
     )
 
 
+@asset(
+    deps=[par30_roll_model],
+    group_name="ml",
+    description="Causal uplift model (T/X-learners) on a randomised collections-call trial. "
+                "Ranks late accounts by how much a call changes the outcome; writes ml.collections_call_list.",
+)
+def collections_uplift_model(context: AssetExecutionContext) -> MaterializeResult:
+    _run([sys.executable, "ml/uplift.py"], context)
+    u = json.loads((ROOT / "reports" / "uplift_metrics.json").read_text())
+    p = u["policies"]
+    return MaterializeResult(metadata={
+        "chosen_learner": u["chosen_learner"],
+        "extra_payments_uplift_policy": p[u["chosen_learner"]]["true_extra_payments"],
+        "extra_payments_call_riskiest": p["call_riskiest"]["true_extra_payments"],
+        "gain_vs_risk_targeting": u["uplift_vs_risk_targeting"],
+    })
+
+
+@asset_check(asset=collections_uplift_model,
+             description="Uplift targeting must beat both random and call-the-riskiest at the same call budget.")
+def uplift_beats_baselines() -> AssetCheckResult:
+    u = json.loads((ROOT / "reports" / "uplift_metrics.json").read_text())
+    p, best = u["policies"], u["chosen_learner"]
+    ours = p[best]["true_extra_payments"]
+    return AssetCheckResult(
+        passed=ours > p["call_riskiest"]["true_extra_payments"] and ours > p["random"]["true_extra_payments"],
+        metadata={"uplift_policy": ours, "call_riskiest": p["call_riskiest"]["true_extra_payments"],
+                  "random": p["random"]["true_extra_payments"]},
+    )
+
+
 # ---------- Data-quality checks on the raw payment feed ----------
 
 def _query(sql: str):
@@ -165,8 +197,9 @@ def payments_late_arrival_rate() -> AssetCheckResult:
 payg_daily_pipeline = define_asset_job("payg_daily_pipeline", selection="*")
 
 defs = Definitions(
-    assets=[raw_payg_files, bronze_tables, payg_dbt_models, par30_roll_model],
-    asset_checks=[payments_volume_anomaly, payments_duplicate_rate, payments_late_arrival_rate, model_quality_gate],
+    assets=[raw_payg_files, bronze_tables, payg_dbt_models, par30_roll_model, collections_uplift_model],
+    asset_checks=[payments_volume_anomaly, payments_duplicate_rate, payments_late_arrival_rate,
+                  model_quality_gate, uplift_beats_baselines],
     jobs=[payg_daily_pipeline],
     schedules=[ScheduleDefinition(job=payg_daily_pipeline, cron_schedule="0 2 * * *")],
     resources={"dbt": DbtCliResource(project_dir=dbt_project)},

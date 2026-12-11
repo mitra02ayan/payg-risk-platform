@@ -1,4 +1,4 @@
-.PHONY: install pipeline ui dbt-build train
+.PHONY: install pipeline ui dbt-build train uplift
 
 install:      ## Install all dependencies
 	pip install -r requirements.txt
@@ -14,3 +14,6 @@ dbt-build:    ## Build and test only the dbt models
 
 train:        ## Retrain the PAR30 roll model and rescore the live book
 	python ml/train.py
+
+uplift:       ## Re-run the collections uplift analysis (needs `make train` first)
+	python ml/uplift.py
