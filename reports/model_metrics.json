@@ -1,0 +1,140 @@
+{
+  "target": "account is 30+ days past due at next month-end (given healthy today)",
+  "split": {
+    "train_months": "2025-01 to 2025-08",
+    "valid_month": "2025-09",
+    "test_months": "2025-10 to 2025-11",
+    "rows": {
+      "train": 57409,
+      "valid": 12705,
+      "test": 27676,
+      "live": 12564
+    }
+  },
+  "lightgbm_trees": 66,
+  "test_metrics": {
+    "dpd_rule": {
+      "roc_auc": 0.9207,
+      "pr_auc": 0.3993,
+      "base_rate": 0.0341,
+      "top_frac": 0.1,
+      "precision_at_top": 0.2653,
+      "recall_at_top": 0.7784,
+      "lift_at_top": 7.79
+    },
+    "logistic_regression": {
+      "roc_auc": 0.9286,
+      "pr_auc": 0.4394,
+      "base_rate": 0.0341,
+      "top_frac": 0.1,
+      "precision_at_top": 0.2718,
+      "recall_at_top": 0.7975,
+      "lift_at_top": 7.98
+    },
+    "lightgbm": {
+      "roc_auc": 0.9401,
+      "pr_auc": 0.574,
+      "base_rate": 0.0341,
+      "top_frac": 0.1,
+      "precision_at_top": 0.2732,
+      "recall_at_top": 0.8017,
+      "lift_at_top": 8.02,
+      "brier": 0.0206
+    },
+    "late_accounts_dpd_rule": {
+      "roc_auc": 0.8692,
+      "pr_auc": 0.4088,
+      "base_rate": 0.0669,
+      "top_frac": 0.2,
+      "precision_at_top": 0.2666,
+      "recall_at_top": 0.7963,
+      "lift_at_top": 3.98
+    },
+    "late_accounts_lightgbm": {
+      "roc_auc": 0.9081,
+      "pr_auc": 0.5882,
+      "base_rate": 0.0669,
+      "top_frac": 0.2,
+      "precision_at_top": 0.2753,
+      "recall_at_top": 0.8224,
+      "lift_at_top": 4.11
+    },
+    "late_accounts_share_of_test": 0.4955
+  },
+  "calibration_deciles": [
+    {
+      "bin": 0,
+      "predicted": 0.007,
+      "actual": 0.0007
+    },
+    {
+      "bin": 1,
+      "predicted": 0.0071,
+      "actual": 0.0019
+    },
+    {
+      "bin": 2,
+      "predicted": 0.0072,
+      "actual": 0.0011
+    },
+    {
+      "bin": 3,
+      "predicted": 0.0075,
+      "actual": 0.0004
+    },
+    {
+      "bin": 4,
+      "predicted": 0.0085,
+      "actual": 0.0036
+    },
+    {
+      "bin": 5,
+      "predicted": 0.0106,
+      "actual": 0.0043
+    },
+    {
+      "bin": 6,
+      "predicted": 0.0129,
+      "actual": 0.0083
+    },
+    {
+      "bin": 7,
+      "predicted": 0.0174,
+      "actual": 0.017
+    },
+    {
+      "bin": 8,
+      "predicted": 0.0283,
+      "actual": 0.0304
+    },
+    {
+      "bin": 9,
+      "predicted": 0.2278,
+      "actual": 0.2731
+    }
+  ],
+  "live_scores": {
+    "score_date": "2025-12-31",
+    "accounts_scored": 12564,
+    "hidden_profile_mix_by_band": {
+      "high": {
+        "defaulter": 0.082,
+        "irregular": 0.367,
+        "reliable": 0.242,
+        "struggling": 0.309
+      },
+      "low": {
+        "defaulter": 0.004,
+        "irregular": 0.166,
+        "reliable": 0.803,
+        "struggling": 0.027
+      },
+      "medium": {
+        "defaulter": 0.011,
+        "irregular": 0.347,
+        "reliable": 0.539,
+        "struggling": 0.103
+      }
+    }
+  }
+}

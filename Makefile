@@ -1,4 +1,4 @@
-.PHONY: install pipeline ui dbt-build test
+.PHONY: install pipeline ui dbt-build train
 
 install:      ## Install all dependencies
 	pip install -r requirements.txt
@@ -11,3 +11,6 @@ ui:           ## Open the Dagster UI with the asset lineage graph
 
 dbt-build:    ## Build and test only the dbt models
 	dbt build --project-dir dbt --profiles-dir dbt
+
+train:        ## Retrain the PAR30 roll model and rescore the live book
+	python ml/train.py

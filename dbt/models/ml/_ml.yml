@@ -1,0 +1,24 @@
+version: 2
+
+models:
+  - name: ml_account_features
+    description: >
+      Point-in-time feature table for the 30-day PAR30 roll model. One row per healthy
+      account per month-end. Features only see payments ingested by the snapshot date.
+    columns:
+      - name: account_id
+        data_tests:
+          - not_null
+      - name: month_end
+        data_tests:
+          - not_null
+      - name: known_dpd
+        data_tests:
+          - not_null
+      - name: rolls_to_par30
+        description: 1 if the account is 30+ DPD at the next month-end; null for the live scoring snapshot.
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [0, 1]
+                quote: false

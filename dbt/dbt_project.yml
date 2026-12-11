@@ -15,6 +15,9 @@ models:
     marts:
       +schema: marts
       +materialized: table
+    ml:
+      +schema: ml
+      +materialized: table
 
 flags:
   send_anonymous_usage_stats: false

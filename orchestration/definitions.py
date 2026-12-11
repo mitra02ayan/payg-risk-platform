@@ -4,12 +4,15 @@ Dagster orchestration for the PAYG risk platform.
 Asset graph (lineage visible in the Dagster UI):
 
     raw_payg_files  ->  bronze/{payments, accounts, agents, customers, products, devices}
-                    ->  dbt staging models  ->  dbt marts
+                    ->  dbt staging models  ->  dbt marts  ->  ml_account_features (dbt)
+                    ->  par30_roll_model (train, explain, score the live book)
 
 - The simulator and bronze ingestion are Python assets.
 - Every dbt model and test is loaded from the dbt manifest, so dbt lineage shows up natively.
 - Asset checks watch the raw feed for data-quality regressions: volume anomalies,
   duplicate-delivery rate and late-arrival rate.
+- The PAR30 roll model retrains on every run and must pass a quality gate before its
+  scores are trusted.
 - A daily schedule runs the whole pipeline.
 
 Run the UI:   dagster dev -m orchestration.definitions
@@ -20,6 +23,8 @@ import os
 import subprocess
 import sys
 from pathlib import Path
+
+import json
 
 import duckdb
 from dagster import (
@@ -36,7 +41,7 @@ from dagster import (
     define_asset_job,
     multi_asset,
 )
-from dagster_dbt import DbtCliResource, DbtProject, dbt_assets
+from dagster_dbt import DbtCliResource, DbtProject, dbt_assets, get_asset_key_for_model
 
 ROOT = Path(__file__).resolve().parents[1]
 WAREHOUSE = ROOT / "data" / "warehouse.duckdb"
@@ -46,7 +51,8 @@ BRONZE_TABLES = ["payments", "accounts", "agents", "customers", "products", "dev
 os.environ.setdefault("PAYG_WAREHOUSE", str(WAREHOUSE))
 
 dbt_project = DbtProject(project_dir=ROOT / "dbt", profiles_dir=ROOT / "dbt")
-dbt_project.prepare_if_dev()
+# Always re-parse so the manifest picks up new or changed dbt models, even for headless runs.
+dbt_project.preparer.prepare(dbt_project)
 
 
 def _run(cmd: list[str], context: AssetExecutionContext) -> str:
@@ -79,8 +85,38 @@ def bronze_tables(context: AssetExecutionContext):
 
 @dbt_assets(manifest=dbt_project.manifest_path)
 def payg_dbt_models(context: AssetExecutionContext, dbt: DbtCliResource):
-    """All dbt staging + mart models and their 32 data tests."""
+    """All dbt staging, mart and ML feature models and their data tests."""
     yield from dbt.cli(["build"], context=context).stream()
+
+
+# ---------- Machine learning ----------
+
+@asset(
+    deps=[get_asset_key_for_model([payg_dbt_models], "ml_account_features")],
+    group_name="ml",
+    description="LightGBM model predicting which healthy accounts roll to PAR30 next month. "
+                "Writes ml.account_risk_scores with reason codes and reports/ (metrics, SHAP, calibration).",
+)
+def par30_roll_model(context: AssetExecutionContext) -> MaterializeResult:
+    _run([sys.executable, "ml/train.py"], context)
+    m = json.loads((ROOT / "reports" / "model_metrics.json").read_text())["test_metrics"]
+    return MaterializeResult(metadata={
+        "test_roc_auc": m["lightgbm"]["roc_auc"],
+        "test_pr_auc": m["lightgbm"]["pr_auc"],
+        "dpd_rule_pr_auc": m["dpd_rule"]["pr_auc"],
+        "recall_top10pct": m["lightgbm"]["recall_at_top"],
+    })
+
+
+@asset_check(asset=par30_roll_model, blocking=True,
+             description="Quality gate: ROC-AUC >= 0.85 and PR-AUC beats the DPD-rule baseline.")
+def model_quality_gate() -> AssetCheckResult:
+    m = json.loads((ROOT / "reports" / "model_metrics.json").read_text())["test_metrics"]
+    gbm, rule = m["lightgbm"], m["dpd_rule"]
+    return AssetCheckResult(
+        passed=gbm["roc_auc"] >= 0.85 and gbm["pr_auc"] > rule["pr_auc"],
+        metadata={"roc_auc": gbm["roc_auc"], "pr_auc": gbm["pr_auc"], "baseline_pr_auc": rule["pr_auc"]},
+    )
 
 
 # ---------- Data-quality checks on the raw payment feed ----------
@@ -129,8 +165,8 @@ def payments_late_arrival_rate() -> AssetCheckResult:
 payg_daily_pipeline = define_asset_job("payg_daily_pipeline", selection="*")
 
 defs = Definitions(
-    assets=[raw_payg_files, bronze_tables, payg_dbt_models],
-    asset_checks=[payments_volume_anomaly, payments_duplicate_rate, payments_late_arrival_rate],
+    assets=[raw_payg_files, bronze_tables, payg_dbt_models, par30_roll_model],
+    asset_checks=[payments_volume_anomaly, payments_duplicate_rate, payments_late_arrival_rate, model_quality_gate],
     jobs=[payg_daily_pipeline],
     schedules=[ScheduleDefinition(job=payg_daily_pipeline, cron_schedule="0 2 * * *")],
     resources={"dbt": DbtCliResource(project_dir=dbt_project)},
