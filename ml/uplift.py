@@ -34,8 +34,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-
-from train import CATEGORICAL, FEATURES, load_features
+from train import FEATURES, load_features
 
 warnings.filterwarnings("ignore", message=".*eval_set.*")
 

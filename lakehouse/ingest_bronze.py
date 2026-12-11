@@ -19,7 +19,7 @@ import argparse
 import json
 import shutil
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 import duckdb
@@ -96,7 +96,7 @@ def main() -> None:
     elapsed = round(time.perf_counter() - started, 2)
 
     manifest["runs"].append({
-        "run_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "run_at": datetime.now(UTC).isoformat(timespec="seconds"),
         "new_partitions": len(new_parts), "rows_written": rows_written, "seconds": elapsed,
     })
     save_manifest(manifest)

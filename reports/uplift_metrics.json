@@ -16,64 +16,64 @@
       "test": 6996,
       "live": 6312
     },
-    "observed_ate_test": 0.0925,
+    "observed_ate_test": 0.0847,
     "true_ate_test": 0.0829
   },
   "budget_share": 0.2,
   "policies": {
     "random": {
       "calls": 1399,
-      "true_extra_payments": 121.8,
-      "true_uplift_per_call": 0.0871,
-      "qini_auc": 168.81,
+      "true_extra_payments": 119.2,
+      "true_uplift_per_call": 0.0852,
+      "qini_auc": 150.64,
       "profile_mix_called": {
-        "reliable": 0.572,
-        "irregular": 0.298,
-        "struggling": 0.1,
-        "defaulter": 0.03
+        "reliable": 0.579,
+        "irregular": 0.282,
+        "struggling": 0.116,
+        "defaulter": 0.024
       }
     },
     "call_riskiest": {
       "calls": 1399,
-      "true_extra_payments": 128.0,
-      "true_uplift_per_call": 0.0915,
-      "qini_auc": 196.06,
+      "true_extra_payments": 127.9,
+      "true_uplift_per_call": 0.0914,
+      "qini_auc": 143.09,
       "profile_mix_called": {
-        "irregular": 0.356,
-        "struggling": 0.309,
-        "reliable": 0.219,
-        "defaulter": 0.116
+        "irregular": 0.358,
+        "struggling": 0.307,
+        "reliable": 0.22,
+        "defaulter": 0.115
       }
     },
     "t_learner": {
       "calls": 1399,
-      "true_extra_payments": 168.0,
-      "true_uplift_per_call": 0.1201,
-      "qini_auc": 194.85,
+      "true_extra_payments": 166.4,
+      "true_uplift_per_call": 0.119,
+      "qini_auc": 162.7,
       "profile_mix_called": {
-        "irregular": 0.412,
-        "reliable": 0.397,
-        "struggling": 0.159,
-        "defaulter": 0.031
+        "irregular": 0.397,
+        "reliable": 0.382,
+        "struggling": 0.178,
+        "defaulter": 0.043
       }
     },
     "x_learner": {
       "calls": 1399,
-      "true_extra_payments": 167.0,
-      "true_uplift_per_call": 0.1194,
-      "qini_auc": 200.43,
+      "true_extra_payments": 172.1,
+      "true_uplift_per_call": 0.123,
+      "qini_auc": 170.06,
       "profile_mix_called": {
-        "reliable": 0.428,
         "irregular": 0.391,
-        "struggling": 0.151,
-        "defaulter": 0.03
+        "reliable": 0.387,
+        "struggling": 0.178,
+        "defaulter": 0.044
       }
     },
     "oracle": {
       "calls": 1399,
       "true_extra_payments": 317.9,
       "true_uplift_per_call": 0.2272,
-      "qini_auc": 248.45,
+      "qini_auc": 228.56,
       "profile_mix_called": {
         "irregular": 0.998,
         "struggling": 0.002
@@ -81,7 +81,7 @@
     }
   },
   "chosen_learner": "x_learner",
-  "uplift_vs_risk_targeting": "+30% incremental payments for the same number of calls",
+  "uplift_vs_risk_targeting": "+35% incremental payments for the same number of calls",
   "live_call_list": {
     "score_date": "2025-12-31",
     "accounts": 6312,

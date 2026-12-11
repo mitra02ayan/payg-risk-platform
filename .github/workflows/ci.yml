@@ -1,0 +1,78 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: "30 2 * * 1"   # weekly full rebuild from scratch (Mondays 02:30 UTC)
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pipeline:
+    name: Lint, build pipeline, test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Lint
+        run: ruff check .
+
+      - name: Unit tests
+        run: pytest tests/test_uplift_unit.py
+
+      - name: Run full pipeline (simulate -> lake -> dbt -> risk model -> uplift)
+        run: |
+          set -o pipefail
+          dagster job execute -m orchestration.definitions -j payg_daily_pipeline 2>&1 | tee pipeline.log
+          grep -q "RUN_SUCCESS" pipeline.log
+          ! grep -q "ASSET_CHECK_EVALUATION.*failed" pipeline.log
+
+      - name: End-to-end tests
+        env:
+          REQUIRE_WAREHOUSE: "1"
+        run: pytest
+
+      - name: Publish results to job summary
+        if: always()
+        run: |
+          python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json, pathlib
+          r = pathlib.Path("reports")
+          if (r / "model_metrics.json").exists():
+              m = json.loads((r / "model_metrics.json").read_text())["test_metrics"]
+              print("### PAR30 roll model (test months)\n")
+              print("| model | ROC-AUC | PR-AUC | lift top 10% |\n|---|---|---|---|")
+              for k in ["dpd_rule", "logistic_regression", "lightgbm"]:
+                  print(f"| {k} | {m[k]['roc_auc']} | {m[k]['pr_auc']} | {m[k]['lift_at_top']}x |")
+          if (r / "uplift_metrics.json").exists():
+              u = json.loads((r / "uplift_metrics.json").read_text())
+              print("\n### Collections uplift (same call budget)\n")
+              print("| policy | extra payments |\n|---|---|")
+              for k, v in u["policies"].items():
+                  print(f"| {k} | {v['true_extra_payments']} |")
+              print(f"\n**{u['chosen_learner']} vs call-the-riskiest: {u['uplift_vs_risk_targeting']}**")
+          PY
+
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reports
+          path: |
+            reports/
+            pipeline.log

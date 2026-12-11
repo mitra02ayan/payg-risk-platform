@@ -54,7 +54,7 @@ def build_agents(rng: np.random.Generator, n_agents: int) -> pd.DataFrame:
     for region in REGIONS:
         rm = new_id()
         rows.append((rm, region, "region_manager", None))
-        for a in range(n_areas_per_region):
+        for _ in range(n_areas_per_region):
             am = new_id()
             rows.append((am, region, "area_manager", rm))
     managers = [r for r in rows if r[2] == "area_manager"]
@@ -164,7 +164,7 @@ def simulate_payments(rng, accounts, product_df, start_date, days):
     df = pd.DataFrame(events, columns=["seq", "account_id", "amount", "channel", "event_date"])
     seconds = rng.integers(6 * 3600, 22 * 3600, len(df))
     df["event_ts"] = [datetime.combine(d, time()) + timedelta(seconds=int(s))
-                      for d, s in zip(df["event_date"], seconds)]
+                      for d, s in zip(df["event_date"], seconds, strict=True)]
     df["payment_id"] = [f"PAY{s:010d}" for s in df["seq"]]
 
     # Ingestion lag: most arrive within minutes, ~3% arrive 1-5 days late (late-arriving data).

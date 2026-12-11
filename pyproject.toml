@@ -1,0 +1,18 @@
+[project]
+name = "payg-risk-platform"
+version = "1.0.0"
+description = "PAYG solar portfolio risk platform: lakehouse, dbt, Dagster, risk + uplift models, dashboard"
+requires-python = ">=3.12"
+
+[tool.ruff]
+line-length = 120
+extend-exclude = ["data", "dbt/target", "dbt/logs"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+ignore = ["E501"]   # long SQL strings and chart specs read better unwrapped
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+filterwarnings = ["ignore::DeprecationWarning", "ignore::UserWarning"]
