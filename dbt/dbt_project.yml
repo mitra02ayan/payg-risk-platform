@@ -1,0 +1,17 @@
+name: payg_risk
+version: "1.0.0"
+profile: payg_risk
+
+model-paths: ["models"]
+test-paths: ["tests"]
+target-path: "target"
+clean-targets: ["target", "dbt_packages"]
+
+models:
+  payg_risk:
+    staging:
+      +schema: staging
+      +materialized: view
+
+flags:
+  send_anonymous_usage_stats: false

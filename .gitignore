@@ -224,3 +224,6 @@ __marimo__/
 .venv/
 data/
 __pycache__/
+dbt/target/
+dbt/logs/
+dbt/.user.yml

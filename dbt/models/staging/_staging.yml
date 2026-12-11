@@ -1,0 +1,59 @@
+version: 2
+
+models:
+  - name: stg_payments
+    description: Deduplicated payments, one row per payment_id, with late-arrival flags.
+    columns:
+      - name: payment_id
+        tests: [unique, not_null]
+      - name: account_id
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_accounts')
+                field: account_id
+      - name: channel
+        tests:
+          - accepted_values:
+              arguments:
+                values: ['mobile_money', 'agent_cash', 'bank']
+      - name: amount
+        tests: [not_null]
+
+  - name: stg_accounts
+    columns:
+      - name: account_id
+        tests: [unique, not_null]
+      - name: agent_id
+        tests:
+          - relationships:
+              arguments:
+                to: ref('stg_agents')
+                field: agent_id
+      - name: product_id
+        tests:
+          - relationships:
+              arguments:
+                to: ref('stg_products')
+                field: product_id
+
+  - name: stg_agents
+    columns:
+      - name: agent_id
+        tests: [unique, not_null]
+      - name: role
+        tests:
+          - accepted_values:
+              arguments:
+                values: ['region_manager', 'area_manager', 'sales_agent']
+
+  - name: stg_customers
+    columns:
+      - name: customer_id
+        tests: [unique, not_null]
+
+  - name: stg_products
+    columns:
+      - name: product_id
+        tests: [unique, not_null]

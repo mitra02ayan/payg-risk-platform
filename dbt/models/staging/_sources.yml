@@ -1,0 +1,14 @@
+version: 2
+
+sources:
+  - name: bronze
+    description: Raw data exactly as ingested by lakehouse/ingest_bronze.py (duplicates and late arrivals included).
+    schema: bronze
+    tables:
+      - name: payments
+        loaded_at_field: ingested_ts
+      - name: accounts
+      - name: agents
+      - name: customers
+      - name: products
+      - name: devices
